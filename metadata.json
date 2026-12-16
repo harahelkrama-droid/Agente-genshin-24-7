@@ -1,0 +1,6 @@
+{
+  "name": "Agente Autônomo Genshin Impact",
+  "description": "Agente 24/7 em Python para check-in diário na HoYoLAB, coleta e resgate automático de códigos do Genshin Impact e automação de eventos web via GitHub Actions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
