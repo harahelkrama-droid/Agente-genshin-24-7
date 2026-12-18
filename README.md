@@ -1,57 +1,65 @@
-# Agente Autônomo Genshin Impact (24/7)
+# Teyvat Reward Watch — agente de códigos do Genshin Impact
 
-Agente assíncrono em Python executado via **GitHub Actions** a cada hora para gerenciar recompensas da sua conta de **Genshin Impact** diretamente pelas requisições web oficiais da HoYoLAB/HoYoverse, sem necessidade de abrir o jogo.
+Projeto Python que consulta fontes públicas de códigos de Genshin Impact e tenta resgatar códigos inéditos para uma conta configurada. O GitHub Actions agenda uma execução por hora e preserva os resultados em `historico_codigos.json`.
 
-## Funcionalidades
+> **Limites importantes:** uma execução horária não é monitoramento contínuo nem garantia de uptime. O agendamento do GitHub pode atrasar, ser suspenso ou não executar; códigos podem expirar antes da próxima verificação. A HoYoverse pode alterar suas interfaces, aplicar captcha/limites ou invalidar a sessão. Não é possível garantir que nenhuma recompensa será perdida.
+>
+> Ferramenta independente e não afiliada à HoYoverse. O resgate usa a biblioteca comunitária `genshin.py` e interfaces não oficiais, portanto use por sua conta e risco. O check-in diário da HoYoLAB também é tentado.
 
-- **Check-in diário automático (`bot_genshin.py`):** Resgata a recompensa diária da HoYoLAB usando `genshin.py`.
-- **Coleta e resgate automático de códigos (`bot_genshin.py`):** Consulta múltiplas fontes públicas da comunidade via `aiohttp`, extrai códigos alfanuméricos maiúsculos (10 a 16 caracteres) com Regex e tenta resgatá-los respeitando intervalo de 5 segundos para evitar *rate-limit*.
-- **Memória persistente (`historico_codigos.json`):** Armazena códigos já resgatados, já utilizados ou expirados para nunca repetir tentativas desnecessárias. Erros temporários de rede ou *cooldown* **não** são gravados, permitindo nova tentativa na execução seguinte.
-- **Base para eventos web (`eventos_web.py`):** Estrutura pronta com `playwright` (modo *headless*) e injeção dos cookies `ltuid_v2`, `ltoken_v2` e `cookie_token_v2` no domínio da HoYoLAB para automatizar eventos web e sorteios.
-- **Execução 24/7 via GitHub Actions (`.github/workflows/agente_genshin.yml`):** Roda automaticamente a cada 1 hora (`cron: '0 * * * *'`) ou manualmente via `workflow_dispatch`, fazendo *commit* e *push* automático de `historico_codigos.json` sempre que houver novos registros.
+## O que faz
 
----
+- Consulta páginas públicas listadas em `FONTES_CODIGOS` em `bot_genshin.py` a cada execução.
+- Extrai candidatos a códigos e tenta resgatar os que ainda não constam no histórico.
+- Registra resultados como sucesso, já utilizado ou inválido/expirado em `historico_codigos.json`; falhas temporárias podem ser tentadas de novo na próxima execução.
+- Tenta o check-in diário da HoYoLAB. Eventos web não estão configurados nem são executados pelo workflow.
+- Persiste o histórico no repositório por meio do próprio workflow.
 
-## Como obter os cookies e o UID no navegador
+O coletor usa correspondência heurística de texto: códigos encontrados nas páginas não são necessariamente oficiais ou válidos. Verifique os logs de Actions e o histórico.
 
-> **Importante:** Nunca compartilhe seus cookies com terceiros e nunca os escreva diretamente no código-fonte. Eles funcionam como sua sessão autenticada na HoYoLAB.
+## Configuração do GitHub Actions
 
-1. Abra o navegador (Chrome, Edge, Firefox ou Brave) e faça login na sua conta em:
-   - [https://www.hoyolab.com](https://www.hoyolab.com)
-2. Acesse também a página oficial de resgate de códigos para garantir que o cookie `cookie_token_v2` seja gerado para a sessão:
-   - [https://genshin.hoyoverse.com/en/gift](https://genshin.hoyoverse.com/en/gift)
-3. Pressione **`F12`** (ou `Ctrl + Shift + I` / `Cmd + Option + I` no Mac) para abrir as **Ferramentas do Desenvolvedor (DevTools)**.
-4. Vá até a aba **Application** (ou **Aplicativo** / **Armazenamento** no Firefox).
-5. No menu lateral esquerdo, expanda **Cookies** e clique em `https://www.hoyolab.com` (ou `https://genshin.hoyoverse.com` caso esteja procurando `cookie_token_v2`).
-6. Copie apenas o valor (**Value**) dos seguintes cookies:
-   - **`ltuid_v2`** (ou `ltuid` em sessões antigas) → será salvo como **`LTUID`**
-   - **`ltoken_v2`** (ou `ltoken` em sessões antigas) → será salvo como **`LTOKEN`**
-   - **`cookie_token_v2`** (ou `cookie_token`) → será salvo como **`COOKIE_TOKEN`**
-7. Anote o seu **UID do Genshin Impact** (o número exibido no canto inferior direito dentro do jogo ou na página de resgate da HoYoverse) → será salvo como **`GENSHIN_UID`**.
+1. Faça fork/clone deste repositório para sua conta. O cron do GitHub executa apenas para o branch padrão do repositório.
+2. Em **Settings → Secrets and variables → Actions**, crie estes *repository secrets*:
 
----
+   | Nome | Valor esperado |
+   | --- | --- |
+   | `LTUID` | ID numérico da conta HoYoLAB |
+   | `LTOKEN` | Cookie/token de sessão HoYoLAB |
+   | `COOKIE_TOKEN` | Cookie de resgate HoYoverse |
+   | `GENSHIN_UID` | UID da conta Genshin Impact (somente números) |
 
-## Como cadastrar os Secrets no GitHub
+   Cookies de sessão são credenciais equivalentes a uma senha. Use somente um repositório que você controla e confia, guarde-os exclusivamente em Actions Secrets e não os envie em chats, issues ou commits. Nunca adicione esses valores a `.env`, código-fonte, logs ou `historico_codigos.json`. Ao suspeitar de exposição, encerre/renove a sessão.
 
-1. Acesse o seu repositório no GitHub.
-2. Clique na aba **Settings** (Configurações) no topo do repositório.
-3. No menu lateral esquerdo, clique em **Secrets and variables** e depois em **Actions**.
-4. Clique no botão verde **New repository secret** e cadastre, um por um, os 4 secrets abaixo (exatamente com estes nomes):
+   **Onde encontrar os valores (uma configuração inicial):** no seu próprio navegador, entre na HoYoLAB e abra as ferramentas de desenvolvedor (`F12` ou `Ctrl+Shift+I`). Na aba **Application/Armazenamento → Cookies**, confira os domínios da HoYoLAB/HoYoverse e procure `ltuid_v2`, `ltoken_v2` e `cookie_token_v2` (algumas contas/sessões podem mostrar os nomes antigos sem `_v2`). Copie o campo **Value** de cada cookie apenas para o campo **Value** do GitHub Secret correspondente. O nome do secret continua sendo `LTUID`, `LTOKEN` ou `COOKIE_TOKEN`; não renomeie o cookie no navegador. O `GENSHIN_UID` é o UID numérico da sua conta no jogo.
 
-| Name (Nome do Secret) | Value (Valor) |
-| --- | --- |
-| `LTUID` | Valor do cookie `ltuid_v2` (seu ID numérico HoYoLAB) |
-| `LTOKEN` | Valor do cookie `ltoken_v2` |
-| `COOKIE_TOKEN` | Valor do cookie `cookie_token_v2` |
-| `GENSHIN_UID` | Seu UID do Genshin Impact (apenas números) |
+   Faça isso somente no seu dispositivo e para uma conta sua. Não compartilhe os valores comigo, não tire capturas de tela com os cookies visíveis e nunca forneça sua senha HoYoverse ao projeto. Os menus e cookies podem variar conforme o navegador e o login; se esses cookies não estiverem disponíveis, não tente contornar autenticação ou captcha.
 
-5. Após salvar os 4 secrets, vá até a aba **Actions** do repositório, selecione o workflow **Agente Autônomo Genshin Impact** e clique em **Run workflow** para fazer o primeiro teste manual imediatamente.
+   Você cadastra os valores **uma vez** em **Settings → Secrets and variables → Actions**. O workflow lê os secrets automaticamente em cada execução horária; não precisa copiá-los a cada hora. Cookies podem expirar ou ser invalidados pela HoYoverse; somente nesse caso será preciso atualizá-los manualmente no GitHub. Não é seguro nem confiável fazer o agente extrair os cookies do navegador ou tentar renovar a sessão sozinho.
 
----
+3. Ative **Actions** para o repositório. Abra **Actions → Agente Autônomo Genshin Impact → Run workflow** para uma execução manual de teste.
+4. Confira os logs dessa execução e o arquivo `historico_codigos.json`. O agendamento está definido para rodar no começo de cada hora UTC; horários agendados do GitHub podem atrasar. O primeiro fluxo manual ajuda a confirmar as credenciais.
+5. Periodicamente confira a página **Actions**. O GitHub pode desativar agendamentos em repositórios sem atividade ou limitar execução conforme as políticas/plano vigentes.
 
-## Como usar a estrutura de eventos web (`eventos_web.py`)
+O workflow requer `contents: write` apenas para atualizar o histórico. Não coloque segredos em texto de workflow. O arquivo `historico_codigos.json` é dado persistente versionado; ele não deve conter credenciais. Para desativar, desative o workflow ou remova o cron em `.github/workflows/agente_genshin.yml`.
 
-Para automatizar eventos web ou sorteios sazonais da HoYoLAB:
+## Executar localmente (opcional)
 
-1. Edite a lista `EVENTOS_ATIVOS` em `eventos_web.py` informando o nome, a URL do evento e os seletores CSS/Playwright dos botões de ação.
-2. Caso deseje executá-lo no workflow do GitHub Actions, adicione `playwright install chromium` após `pip install -r requirements.txt` e execute `python eventos_web.py` em `.github/workflows/agente_genshin.yml`.
+Requer Python 3.11 ou compatível com as dependências.
+
+```bash
+python -m pip install -r requirements.txt
+LTUID='…' LTOKEN='…' COOKIE_TOKEN='…' GENSHIN_UID='…' python bot_genshin.py
+```
+
+Evite inserir cookies em comandos que ficam salvos no histórico do terminal. Em ambiente local, prefira variáveis de ambiente gerenciadas com segurança; não faça commit de arquivos com credenciais.
+
+## Desenvolvimento do painel
+
+A interface web deste repositório é um painel informativo local; ela **não recebe nem salva credenciais** e não se conecta à sua conta HoYoverse.
+
+```bash
+npm install
+npm run dev
+```
+
+O backend do agente é o script Python e é executado pelo workflow do GitHub, não pelo painel web.
