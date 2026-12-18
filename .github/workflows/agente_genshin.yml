@@ -8,9 +8,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: agente-genshin-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   executar-agente:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Clonar repositório
