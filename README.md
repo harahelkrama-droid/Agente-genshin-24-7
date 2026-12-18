@@ -53,13 +53,17 @@ LTUID='…' LTOKEN='…' COOKIE_TOKEN='…' GENSHIN_UID='…' python bot_genshin
 
 Evite inserir cookies em comandos que ficam salvos no histórico do terminal. Em ambiente local, prefira variáveis de ambiente gerenciadas com segurança; não faça commit de arquivos com credenciais.
 
-## Desenvolvimento do painel
+## Painel no GitHub Pages
 
-A interface web deste repositório é um painel informativo local; ela **não recebe nem salva credenciais** e não se conecta à sua conta HoYoverse.
+O painel pode ser publicado em **Settings → Pages → Build and deployment → Source → GitHub Actions**. O workflow `.github/workflows/pages.yml` publica o build automaticamente quando há push em `main` (após o PR ser integrado) ou quando iniciado manualmente. A URL padrão do projeto será `https://harahelkrama-droid.github.io/Agente-genshin-24-7/`.
+
+O Pages hospeda apenas a interface estática: ela **não recebe nem salva credenciais**, não se conecta à conta HoYoverse e não executa o agente. Nunca inclua Secrets no build ou em arquivos públicos.
+
+## Desenvolvimento do painel
 
 ```bash
 npm install
 npm run dev
 ```
 
-O backend do agente é o script Python e é executado pelo workflow do GitHub, não pelo painel web.
+O agente Python é executado pelo workflow horário do GitHub Actions, separado do painel. Google Colab pode ser usado para testes manuais, mas não mantém tarefas ativas 24/7; não coloque cookies de sessão em notebooks compartilhados.
